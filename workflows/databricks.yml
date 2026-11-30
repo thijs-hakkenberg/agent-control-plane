@@ -44,6 +44,17 @@ variables:
   narrow_test_workspace_id:
     default: ""
     description: "If set, observability discovery only fans out to this single workspace_id. Use during SP rollout testing; leave empty for full fan-out."
+  discovery_schedule_cron:
+    default: "0 0 * * * ?"
+    description: >-
+      Quartz cron for the discovery job (UTC). Hourly by default: every run issues
+      ~20 SQL statements, and a sub-hourly cadence leaves idle gaps shorter than a
+      typical warehouse auto-stop, so the warehouse never stops and bills 24 h/day.
+      Pair with a short auto-stop (e.g. 5 min) on warehouse_id. Billing data lags
+      ~24h, so faster cadences mostly re-read unchanged data.
+  discovery_schedule_pause_status:
+    default: UNPAUSED
+    description: "UNPAUSED or PAUSED. Set PAUSED on targets that should deploy the job without running it on a schedule."
 
 resources:
   jobs:
@@ -55,9 +66,9 @@ resources:
         Control Plane dashboard.
 
       schedule:
-        quartz_cron_expression: "0 0/30 * * * ?"
+        quartz_cron_expression: ${var.discovery_schedule_cron}
         timezone_id: "UTC"
-        pause_status: UNPAUSED
+        pause_status: ${var.discovery_schedule_pause_status}
 
       tasks:
         - task_key: discover_agents

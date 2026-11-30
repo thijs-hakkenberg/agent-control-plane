@@ -68,15 +68,17 @@ For Provisioned Lakebase, leave `lakebase_endpoint_path` empty and set `lakebase
 
 ### Workflow Schedule
 
-By default, the discovery workflow runs every 30 minutes. To change:
+By default, the discovery workflow runs hourly. The cadence and pause state are bundle variables, so override them per target (or with `--var`) instead of editing the job:
 
 ```yaml
-resources:
-  jobs:
-    agent_discovery:
-      schedule:
-        quartz_cron_expression: "0 0/15 * * * ?"  # every 15 min
+targets:
+  dev:
+    variables:
+      discovery_schedule_cron: "0 0 0/6 * * ?"     # every 6 hours
+      discovery_schedule_pause_status: UNPAUSED    # or PAUSED
 ```
+
+**Cost note.** Every run sends ~20 SQL statements to `warehouse_id`. If the gap between runs is shorter than the warehouse's auto-stop, the warehouse never stops and bills around the clock. For example, a 30-minute cadence against a 60-minute auto-stop keeps a Small serverless warehouse on 24 h/day (~288 DBU/day). Keep the cadence at hourly or slower and set a short auto-stop (5 min) on the warehouse. Ideally use a dedicated 2X-Small warehouse. Billing system tables lag ~24h, so faster cadences mostly re-read unchanged data.
 
 ## App Configuration (`app.yaml`)
 
